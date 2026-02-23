@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+{% block title %}Profile{% endblock %}
+{% block page_title %}Profile & Settings{% endblock %}
+
+{% block content %}
+<div class="profile-page">
+    <div class="card profile-header-card">
+        <div class="profile-hero">
+            <div class="profile-avatar-large">{{ current_user.username[0].upper() }}</div>
+            <div class="profile-hero-info">
+                <h2>{{ current_user.username }}</h2>
+                <p>{{ current_user.email }}</p>
+                <span class="profile-badge"><i data-lucide="calendar"></i> Member since {{ member_since }}</span>
+            </div>
+        </div>
+        <div class="profile-stats">
+            <div class="profile-stat">
+                <span class="profile-stat-value">{{ total_expenses }}</span>
+                <span class="profile-stat-label">Expenses</span>
+            </div>
+            <div class="profile-stat">
+                <span class="profile-stat-value">₹{{ "%.0f"|format(total_spent) }}</span>
+                <span class="profile-stat-label">Total Spent</span>
+            </div>
+            <div class="profile-stat">
+                <span class="profile-stat-value">₹{{ "%.0f"|format(total_income) }}</span>
+                <span class="profile-stat-label">Total Income</span>
+            </div>
+            <div class="profile-stat">
+                <span
+                    class="profile-stat-value {% if total_income - total_spent >= 0 %}text-green{% else %}text-red{% endif %}">
+                    ₹{{ "%.0f"|format(total_income - total_spent) }}
+                </span>
+                <span class="profile-stat-label">Net Savings</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="card form-card">
+        <div class="card-header">
+            <h3><i data-lucide="user"></i> Update Profile</h3>
+        </div>
+        <form method="POST" class="expense-form">
+            <input type="hidden" name="action" value="update_profile">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" name="username" value="{{ current_user.username }}" required>
+                </div>
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" value="{{ current_user.email }}" required>
+                </div>
+            </div>
+            <div class="form-group" style="max-width:50%">
+                <label for="currency">Currency Symbol</label>
+                <select id="currency" name="currency">
+                    {% for sym, label in currencies %}
+                    <option value="{{ sym }}" {% if current_user.currency==sym %}selected{% endif %}>{{ sym }} {{ label
+                        }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary"><i data-lucide="save"></i> Save Changes</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="card form-card">
+        <div class="card-header">
+            <h3><i data-lucide="lock"></i> Change Password</h3>
+        </div>
+        <form method="POST" class="expense-form">
+            <input type="hidden" name="action" value="change_password">
+            <div class="form-group">
+                <label>Current Password</label>
+                <input type="password" name="current_password" placeholder="••••••••" required>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>New Password</label>
+                    <input type="password" name="new_password" placeholder="••••••••" required minlength="6">
+                </div>
+                <div class="form-group">
+                    <label>Confirm New</label>
+                    <input type="password" name="confirm_new_password" placeholder="••••••••" required>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary"><i data-lucide="key"></i> Update Password</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Activity Log -->
+    <div class="card">
+        <div class="card-header">
+            <h3><i data-lucide="activity"></i> Activity Log</h3>
+        </div>
+        <div class="activity-log">
+            {% for log in activity_logs %}
+            <div class="activity-item">
+                <div class="activity-dot"></div>
+                <div class="activity-content">
+                    <strong>{{ log.action }}</strong>
+                    {% if log.details %}<span class="activity-detail">{{ log.details }}</span>{% endif %}
+                    <span class="activity-time">{{ log.created_at.strftime('%d %b %Y, %H:%M') }}</span>
+                </div>
+            </div>
+            {% endfor %}
+            {% if not activity_logs %}
+            <p style="color: var(--text-muted); padding: 16px;">No activity recorded yet.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card danger-zone">
+        <div class="card-header">
+            <h3><i data-lucide="alert-triangle"></i> Danger Zone</h3>
+        </div>
+        <p class="danger-text">Permanently delete your account and all data. This cannot be undone.</p>
+        <form method="POST" onsubmit="return confirm('DELETE your account and ALL data permanently?')">
+            <input type="hidden" name="action" value="delete_account">
+            <button type="submit" class="btn btn-danger"><i data-lucide="trash-2"></i> Delete Account</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

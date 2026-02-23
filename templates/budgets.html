@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% block title %}Budgets{% endblock %}
+{% block page_title %}Budget Manager{% endblock %}
+
+{% block content %}
+<div class="budget-page">
+    <div class="card form-card">
+        <div class="card-header">
+            <h3><i data-lucide="piggy-bank"></i> Set Monthly Budget — {{ current_month }}</h3>
+        </div>
+        <form method="POST" class="budget-form">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="category">Category</label>
+                    <select id="category" name="category" required>
+                        {% for cat in categories %}
+                        <option value="{{ cat }}">{{ cat }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="monthly_limit">Monthly Limit (₹)</label>
+                    <input type="number" id="monthly_limit" name="monthly_limit" step="0.01" min="1" placeholder="0.00"
+                        required>
+                </div>
+                <div class="form-group form-action-group">
+                    <button type="submit" class="btn btn-primary">
+                        <i data-lucide="save"></i> Set Budget
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    {% if budget_data %}
+    <div class="card">
+        <div class="card-header">
+            <h3><i data-lucide="bar-chart-2"></i> Budget Progress — {{ current_month }}</h3>
+        </div>
+        <div class="budget-list">
+            {% for b in budget_data %}
+            <div class="budget-item {% if b.over %}over-budget{% endif %}">
+                <div class="budget-info">
+                    <div class="budget-category">
+                        <span class="badge badge-{{ b.category.split(' ')[0].lower() }}">{{ b.category }}</span>
+                        {% if b.over %}
+                        <span class="over-badge"><i data-lucide="alert-triangle"></i> Over Budget!</span>
+                        {% endif %}
+                    </div>
+                    <div class="budget-amounts">
+                        <span class="spent">₹{{ "%.2f"|format(b.spent) }}</span>
+                        <span class="separator">/</span>
+                        <span class="limit">₹{{ "%.2f"|format(b.limit) }}</span>
+                    </div>
+                </div>
+                <div class="progress-bar-wrapper">
+                    <div class="progress-bar">
+                        <div class="progress-fill {% if b.percentage > 90 %}danger{% elif b.percentage > 70 %}warning{% else %}safe{% endif %}"
+                            style="width: {{ b.percentage }}%"></div>
+                    </div>
+                    <span class="progress-percent">{{ b.percentage }}%</span>
+                </div>
+                <form method="POST" action="{{ url_for('delete_budget', budget_id=b.id) }}" class="budget-delete">
+                    <button type="submit" class="btn-icon danger" title="Remove budget"
+                        onclick="return confirm('Remove this budget?')">
+                        <i data-lucide="x"></i>
+                    </button>
+                </form>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% else %}
+    <div class="card empty-budget-card">
+        <div class="empty-state-large">
+            <i data-lucide="piggy-bank"></i>
+            <h3>No Budgets Set</h3>
+            <p>Set a monthly budget for your spending categories to keep your finances in check!</p>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

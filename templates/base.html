@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="{{ current_user.theme if current_user.is_authenticated else 'dark' }}">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}ExpenseTrack{% endblock %} | ExpenseTrack</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+
+<body>
+    {% if current_user.is_authenticated %}
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <div class="logo-icon"><i data-lucide="wallet"></i></div>
+                <span class="logo-text">ExpenseTrack</span>
+            </div>
+            <button class="sidebar-toggle" onclick="document.body.classList.toggle('sidebar-collapsed')">
+                <i data-lucide="panel-left-close"></i>
+            </button>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-section-label">🏠 Home</div>
+            <a href="{{ url_for('dashboard') }}"
+                class="nav-item {% if request.endpoint == 'dashboard' %}active{% endif %}">
+                <i data-lucide="layout-dashboard"></i><span>Dashboard</span>
+            </a>
+            <div class="nav-section-label">💸 Money</div>
+            <a href="{{ url_for('add_expense') }}"
+                class="nav-item {% if request.endpoint == 'add_expense' %}active{% endif %}">
+                <i data-lucide="plus-circle"></i><span>Add Expense</span>
+            </a>
+            <a href="{{ url_for('expenses') }}"
+                class="nav-item {% if request.endpoint == 'expenses' %}active{% endif %}">
+                <i data-lucide="receipt"></i><span>All Expenses</span>
+            </a>
+            <a href="{{ url_for('income_list') }}"
+                class="nav-item {% if request.endpoint in ['income_list','add_income'] %}active{% endif %}">
+                <i data-lucide="wallet-minimal"></i><span>Income</span>
+            </a>
+            <a href="{{ url_for('recurring_list') }}"
+                class="nav-item {% if request.endpoint == 'recurring_list' %}active{% endif %}">
+                <i data-lucide="repeat"></i><span>Subscriptions</span>
+            </a>
+            <div class="nav-section-label">📊 Insights</div>
+            <a href="{{ url_for('analytics') }}"
+                class="nav-item {% if request.endpoint == 'analytics' %}active{% endif %}">
+                <i data-lucide="bar-chart-3"></i><span>Analytics</span>
+            </a>
+            <a href="{{ url_for('budgets') }}" class="nav-item {% if request.endpoint == 'budgets' %}active{% endif %}">
+                <i data-lucide="piggy-bank"></i><span>Budgets</span>
+            </a>
+            <a href="{{ url_for('goals') }}" class="nav-item {% if request.endpoint == 'goals' %}active{% endif %}">
+                <i data-lucide="target"></i><span>Savings Goals</span>
+            </a>
+            <div class="nav-section-label">⚙️ Settings</div>
+            <a href="{{ url_for('profile') }}" class="nav-item {% if request.endpoint == 'profile' %}active{% endif %}">
+                <i data-lucide="user-cog"></i><span>Profile</span>
+            </a>
+            <a href="{{ url_for('export_csv') }}" class="nav-item">
+                <i data-lucide="download"></i><span>Export CSV</span>
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="user-info">
+                <div class="user-avatar">{{ current_user.username[0].upper() }}</div>
+                <div class="user-details">
+                    <span class="user-name">{{ current_user.username }}</span>
+                    <span class="user-email">{{ current_user.email }}</span>
+                </div>
+            </div>
+            <a href="{{ url_for('logout') }}" class="nav-item logout-btn">
+                <i data-lucide="log-out"></i><span>Logout</span>
+            </a>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="top-header">
+            <button class="mobile-menu-btn"
+                onclick="document.getElementById('sidebar').classList.toggle('mobile-open')">
+                <i data-lucide="menu"></i>
+            </button>
+            <h1 class="page-title">{% block page_title %}Dashboard{% endblock %}</h1>
+            <div class="header-actions">
+                <button class="btn-icon theme-toggle" onclick="toggleTheme()" title="Toggle theme">
+                    <i data-lucide="sun" class="theme-icon-light"></i>
+                    <i data-lucide="moon" class="theme-icon-dark"></i>
+                </button>
+                <a href="{{ url_for('add_expense') }}" class="btn btn-primary btn-sm">
+                    <i data-lucide="plus"></i><span>Add Expense</span>
+                </a>
+            </div>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="flash-messages">
+            {% for category, message in messages %}
+            <div class="flash-msg flash-{{ category }}">
+                <span>{{ message }}</span>
+                <button onclick="this.parentElement.remove()" class="flash-close">&times;</button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% endwith %}
+
+        <div class="content-area">
+            {% block content %}{% endblock %}
+        </div>
+
+        <footer class="app-footer">
+            <p>&copy; 2026 ExpenseTrack — Built by Mohammed Gaffar</p>
+        </footer>
+    </main>
+    {% else %}
+    <div class="auth-wrapper">
+        <div class="auth-decoration">
+            <div class="floating-shapes">
+                <div class="shape shape-1"></div>
+                <div class="shape shape-2"></div>
+                <div class="shape shape-3"></div>
+            </div>
+        </div>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="flash-messages auth-flash">
+            {% for category, message in messages %}
+            <div class="flash-msg flash-{{ category }}">
+                <span>{{ message }}</span>
+                <button onclick="this.parentElement.remove()" class="flash-close">&times;</button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% endwith %}
+        {% block auth_content %}{% endblock %}
+    </div>
+    {% endif %}
+
+    <script>
+        lucide.createIcons();
+        setTimeout(() => {
+            document.querySelectorAll('.flash-msg').forEach(el => {
+                el.style.opacity = '0'; el.style.transform = 'translateY(-10px)';
+                setTimeout(() => el.remove(), 300);
+            });
+        }, 4000);
+
+        function toggleTheme() {
+            fetch('/api/toggle-theme', { method: 'POST' }).then(r => r.json()).then(d => {
+                document.documentElement.setAttribute('data-theme', d.theme);
+                lucide.createIcons();
+            });
+        }
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+
+</html>

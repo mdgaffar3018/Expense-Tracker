@@ -1,0 +1,156 @@
+{% extends 'base.html' %}
+{% block title %}Savings Goals{% endblock %}
+{% block page_title %}Savings Goals{% endblock %}
+
+{% block content %}
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon gradient-green"><i data-lucide="piggy-bank"></i></div>
+        <div class="stat-info">
+            <span class="stat-label">Total Saved</span>
+            <span class="stat-value">₹{{ "%.0f"|format(total_saved) }}</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon gradient-purple"><i data-lucide="target"></i></div>
+        <div class="stat-info">
+            <span class="stat-label">Total Target</span>
+            <span class="stat-value">₹{{ "%.0f"|format(total_target) }}</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon gradient-blue"><i data-lucide="hash"></i></div>
+        <div class="stat-info">
+            <span class="stat-label">Active Goals</span>
+            <span class="stat-value">{{ goals|length }}</span>
+        </div>
+    </div>
+</div>
+
+<!-- Add Goal Form -->
+<div class="card form-card">
+    <div class="card-header">
+        <h3><i data-lucide="plus-circle"></i> New Savings Goal</h3>
+    </div>
+    <form method="POST" action="{{ url_for('add_goal') }}" class="expense-form">
+        <div class="form-row">
+            <div class="form-group">
+                <label for="title">Goal Name</label>
+                <input type="text" id="title" name="title" placeholder="e.g. New Laptop" required>
+            </div>
+            <div class="form-group">
+                <label for="target_amount">Target Amount (₹)</label>
+                <input type="number" id="target_amount" name="target_amount" step="0.01" min="1" placeholder="0.00"
+                    required>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="deadline">Deadline (optional)</label>
+                <input type="date" id="deadline" name="deadline">
+            </div>
+            <div class="form-group">
+                <label for="color">Color</label>
+                <div class="color-picker">
+                    <label class="color-option"><input type="radio" name="color" value="#8b5cf6" checked><span
+                            style="background:#8b5cf6"></span></label>
+                    <label class="color-option"><input type="radio" name="color" value="#3b82f6"><span
+                            style="background:#3b82f6"></span></label>
+                    <label class="color-option"><input type="radio" name="color" value="#10b981"><span
+                            style="background:#10b981"></span></label>
+                    <label class="color-option"><input type="radio" name="color" value="#f59e0b"><span
+                            style="background:#f59e0b"></span></label>
+                    <label class="color-option"><input type="radio" name="color" value="#ef4444"><span
+                            style="background:#ef4444"></span></label>
+                    <label class="color-option"><input type="radio" name="color" value="#ec4899"><span
+                            style="background:#ec4899"></span></label>
+                </div>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="icon">Icon</label>
+                <select id="icon" name="icon">
+                    <option value="target">🎯 Target</option>
+                    <option value="laptop">💻 Laptop</option>
+                    <option value="plane">✈️ Travel</option>
+                    <option value="shield">🛡️ Emergency</option>
+                    <option value="smartphone">📱 Phone</option>
+                    <option value="book-open">📚 Education</option>
+                    <option value="car">🚗 Vehicle</option>
+                    <option value="gift">🎁 Gift</option>
+                </select>
+            </div>
+            <div class="form-group form-action-group">
+                <button type="submit" class="btn btn-primary"><i data-lucide="plus"></i> Create Goal</button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Goals Grid -->
+{% if goals %}
+<div class="goals-grid">
+    {% for goal in goals %}
+    <div class="goal-card" style="--goal-color: {{ goal.color }}">
+        <div class="goal-card-header">
+            <div class="goal-icon" style="background: {{ goal.color }}20; color: {{ goal.color }}">
+                <i data-lucide="{{ goal.icon }}"></i>
+            </div>
+            <form method="POST" action="{{ url_for('delete_goal', gid=goal.id) }}" class="inline-form">
+                <button type="submit" class="btn-icon danger btn-xs" title="Delete"
+                    onclick="return confirm('Delete this goal?')">
+                    <i data-lucide="x"></i>
+                </button>
+            </form>
+        </div>
+        <h3 class="goal-title">{{ goal.title }}</h3>
+        <div class="goal-progress-ring">
+            <svg viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="42" class="ring-bg" />
+                <circle cx="50" cy="50" r="42" class="ring-fill"
+                    style="stroke: {{ goal.color }}; stroke-dasharray: {{ goal.percentage * 2.64 }} {{ 264 - goal.percentage * 2.64 }}" />
+            </svg>
+            <span class="ring-text">{{ goal.percentage }}%</span>
+        </div>
+        <div class="goal-amounts">
+            <div class="goal-amount-row">
+                <span class="label">Saved</span>
+                <span class="value" style="color: {{ goal.color }}">₹{{ "%.0f"|format(goal.saved_amount) }}</span>
+            </div>
+            <div class="goal-amount-row">
+                <span class="label">Remaining</span>
+                <span class="value">₹{{ "%.0f"|format(goal.remaining) }}</span>
+            </div>
+            {% if goal.days_left is not none %}
+            <div class="goal-amount-row">
+                <span class="label">Days Left</span>
+                <span class="value {% if goal.days_left < 30 %}text-red{% endif %}">{{ goal.days_left }}</span>
+            </div>
+            {% endif %}
+        </div>
+        {% if goal.percentage < 100 %} <form method="POST" action="{{ url_for('contribute_goal', gid=goal.id) }}"
+            class="contribute-form">
+            <div class="contribute-row">
+                <input type="number" name="amount" min="1" placeholder="₹ Amount" required>
+                <button type="submit" class="btn btn-primary btn-sm"><i data-lucide="plus"></i> Add</button>
+            </div>
+            </form>
+            {% else %}
+            <div class="goal-completed">
+                <i data-lucide="party-popper"></i> Goal Completed!
+            </div>
+            {% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card empty-budget-card">
+    <div class="empty-state-large">
+        <i data-lucide="target"></i>
+        <h3>No Savings Goals</h3>
+        <p>Set a savings goal and start tracking your progress toward it!</p>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

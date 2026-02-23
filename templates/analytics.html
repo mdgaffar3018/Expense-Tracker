@@ -1,0 +1,158 @@
+{% extends 'base.html' %}
+{% block title %}Analytics{% endblock %}
+{% block page_title %}Spending Analytics{% endblock %}
+
+{% block content %}
+<div class="stats-grid six-col">
+    <div class="stat-card">
+        <div class="stat-icon gradient-purple"><i data-lucide="indian-rupee"></i></div>
+        <div class="stat-info">
+            <span class="stat-label">Total Spent</span>
+            <span class="stat-value">₹{{ "%.2f"|format(total_spent) }}</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon gradient-green"><i data-lucide="arrow-down-left"></i></div>
+        <div class="stat-info">
+            <span class="stat-label">Total Income</span>
+            <span class="stat-value">₹{{ "%.2f"|format(total_income) }}</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon gradient-blue"><i data-lucide="hash"></i></div>
+        <div class="stat-info">
+            <span class="stat-label">Transactions</span>
+            <span class="stat-value">{{ expense_count }}</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon gradient-orange"><i data-lucide="divide"></i></div>
+        <div class="stat-info">
+            <span class="stat-label">Avg Expense</span>
+            <span class="stat-value">₹{{ "%.2f"|format(avg_expense) }}</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon gradient-red"><i data-lucide="arrow-up"></i></div>
+        <div class="stat-info">
+            <span class="stat-label">Highest</span>
+            <span class="stat-value">₹{{ "%.2f"|format(highest_amount) }}</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon gradient-{{ 'green' if savings_rate >= 0 else 'red' }}"><i data-lucide="percent"></i>
+        </div>
+        <div class="stat-info">
+            <span class="stat-label">Savings Rate</span>
+            <span class="stat-value">{{ "%.1f"|format(savings_rate) }}%</span>
+        </div>
+    </div>
+</div>
+
+<div class="charts-grid">
+    <div class="card chart-card full-width">
+        <div class="card-header">
+            <h3><i data-lucide="bar-chart-3"></i> Income vs Expenses (12 Months)</h3>
+        </div>
+        <div class="chart-container tall"><canvas id="monthlyChart"></canvas></div>
+    </div>
+</div>
+
+<div class="charts-grid">
+    <div class="card chart-card">
+        <div class="card-header">
+            <h3><i data-lucide="pie-chart"></i> Expense Categories</h3>
+        </div>
+        <div class="chart-container doughnut-container"><canvas id="catChart"></canvas></div>
+    </div>
+    <div class="card chart-card">
+        <div class="card-header">
+            <h3><i data-lucide="calendar-days"></i> Spending by Day</h3>
+        </div>
+        <div class="chart-container"><canvas id="dayChart"></canvas></div>
+    </div>
+</div>
+
+<div class="charts-grid">
+    <div class="card chart-card">
+        <div class="card-header">
+            <h3><i data-lucide="credit-card"></i> Payment Methods</h3>
+        </div>
+        <div class="chart-container"><canvas id="paymentChart"></canvas></div>
+    </div>
+    <div class="card chart-card">
+        <div class="card-header">
+            <h3><i data-lucide="wallet-minimal"></i> Income Sources</h3>
+        </div>
+        <div class="chart-container doughnut-container"><canvas id="incomeChart"></canvas></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const cc = ['#8b5cf6', '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#ec4899', '#06b6d4', '#f97316', '#6366f1'];
+    const txtC = '#94a3b8', gridC = 'rgba(255,255,255,0.05)';
+    const base = { responsive: true, maintainAspectRatio: false };
+    const scales = { y: { beginAtZero: true, grid: { color: gridC }, ticks: { color: txtC } }, x: { grid: { display: false }, ticks: { color: txtC } } };
+
+    fetch('{{ url_for("analytics_data") }}')
+        .then(r => r.json()).then(data => {
+            // Monthly income vs expenses
+            new Chart(document.getElementById('monthlyChart'), {
+                type: 'bar',
+                data: {
+                    labels: data.monthly.map(d => d.month), datasets: [
+                        { label: 'Expenses', data: data.monthly.map(d => d.expenses), backgroundColor: 'rgba(239,68,68,0.7)', borderColor: '#ef4444', borderWidth: 2, borderRadius: 6 },
+                        { label: 'Income', data: data.monthly.map(d => d.income), backgroundColor: 'rgba(16,185,129,0.7)', borderColor: '#10b981', borderWidth: 2, borderRadius: 6 }
+                    ]
+                }, options: { ...base, plugins: { legend: { labels: { color: txtC, usePointStyle: true } } }, scales }
+            });
+
+            // Category doughnut
+            new Chart(document.getElementById('catChart'), {
+                type: 'doughnut',
+                data: { labels: data.categories.map(d => d.category), datasets: [{ data: data.categories.map(d => d.total), backgroundColor: cc, borderWidth: 0, hoverOffset: 8 }] },
+                options: { ...base, cutout: '60%', plugins: { legend: { position: 'bottom', labels: { color: txtC, padding: 12, usePointStyle: true } } } }
+            });
+
+            // Day of week
+            new Chart(document.getElementById('dayChart'), {
+                type: 'bar',
+                data: {
+                    labels: data.daily.map(d => d.day), datasets: [{
+                        label: 'Spending', data: data.daily.map(d => d.total),
+                        backgroundColor: 'rgba(139,92,246,0.3)', borderColor: '#8b5cf6', borderWidth: 2, borderRadius: 6
+                    }]
+                },
+                options: { ...base, plugins: { legend: { display: false } }, scales }
+            });
+
+            // Payment methods
+            new Chart(document.getElementById('paymentChart'), {
+                type: 'bar',
+                data: {
+                    labels: data.payments.map(d => d.method), datasets: [{
+                        data: data.payments.map(d => d.total),
+                        backgroundColor: cc.map(c => c + '80'), borderColor: cc, borderWidth: 2, borderRadius: 8
+                    }]
+                },
+                options: { ...base, indexAxis: 'y', plugins: { legend: { display: false } }, scales }
+            });
+
+            // Income sources
+            if (data.income_breakdown.length) {
+                new Chart(document.getElementById('incomeChart'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: data.income_breakdown.map(d => d.category), datasets: [{
+                            data: data.income_breakdown.map(d => d.total),
+                            backgroundColor: ['#10b981', '#3b82f6', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4'], borderWidth: 0, hoverOffset: 8
+                        }]
+                    },
+                    options: { ...base, cutout: '60%', plugins: { legend: { position: 'bottom', labels: { color: txtC, padding: 12, usePointStyle: true } } } }
+                });
+            }
+        });
+</script>
+{% endblock %}

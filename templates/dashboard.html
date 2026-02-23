@@ -1,0 +1,220 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Hey, {{ current_user.username }}! 👋{% endblock %}
+
+{% block content %}
+<!-- Quick Stats -->
+<div class="stats-grid six-col">
+    <div class="stat-card">
+        <div class="stat-icon gradient-purple"><i data-lucide="indian-rupee"></i></div>
+        <div class="stat-info">
+            <span class="stat-label">Total Spent</span>
+            <span class="stat-value">₹{{ "%.2f"|format(total_spent) }}</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon gradient-blue"><i data-lucide="calendar"></i></div>
+        <div class="stat-info">
+            <span class="stat-label">This Month</span>
+            <span class="stat-value">₹{{ "%.2f"|format(month_spent) }}</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon gradient-green"><i data-lucide="arrow-down-left"></i></div>
+        <div class="stat-info">
+            <span class="stat-label">Earned 💰</span>
+            <span class="stat-value">₹{{ "%.2f"|format(month_income) }}</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon gradient-{{ 'green' if month_balance >= 0 else 'red' }}">
+            <i data-lucide="{{ 'trending-up' if month_balance >= 0 else 'trending-down' }}"></i>
+        </div>
+        <div class="stat-info">
+            <span class="stat-label">{{ 'Savings 🎉' if month_balance >= 0 else 'Over Budget 😬' }}</span>
+            <span class="stat-value {{ 'text-green' if month_balance >= 0 else 'text-red' }}">₹{{
+                "%.2f"|format(month_balance) }}</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon gradient-orange"><i data-lucide="gauge"></i></div>
+        <div class="stat-info">
+            <span class="stat-label">Per Day Avg</span>
+            <span class="stat-value">₹{{ "%.2f"|format(daily_avg) }}</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon gradient-pink"><i data-lucide="trophy"></i></div>
+        <div class="stat-info">
+            <span class="stat-label">Most Spent On</span>
+            <span class="stat-value small">{{ top_category }}</span>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Tips -->
+{% if insights %}
+<div class="card insights-card">
+    <div class="card-header">
+        <h3><i data-lucide="lightbulb"></i> Quick Tips</h3>
+        <span class="badge badge-ai">✨ Smart</span>
+    </div>
+    <div class="insights-grid">
+        {% for insight in insights %}
+        <div class="insight-item insight-{{ insight.type }}">
+            <div class="insight-icon"><i data-lucide="{{ insight.icon }}"></i></div>
+            <div class="insight-content">
+                <strong>{{ insight.title }}</strong>
+                <p>{{ insight.message }}</p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Charts -->
+<div class="charts-grid">
+    <div class="card chart-card">
+        <div class="card-header">
+            <h3><i data-lucide="trending-up"></i> Income vs Expenses</h3>
+        </div>
+        <div class="chart-container">
+            <canvas id="trendChart"></canvas>
+        </div>
+    </div>
+    <div class="card chart-card">
+        <div class="card-header">
+            <h3><i data-lucide="pie-chart"></i> By Category</h3>
+        </div>
+        <div class="chart-container doughnut-container">
+            <canvas id="categoryChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Savings Goals Preview -->
+{% if goals %}
+<div class="card">
+    <div class="card-header">
+        <h3><i data-lucide="target"></i> Your Goals 🎯</h3>
+        <a href="{{ url_for('goals') }}" class="btn btn-outline btn-sm">See All</a>
+    </div>
+    <div class="goals-preview">
+        {% for goal in goals %}
+        <div class="goal-mini" style="--goal-color: {{ goal.color }}">
+            <div class="goal-mini-header">
+                <span class="goal-mini-title"><i data-lucide="{{ goal.icon }}"></i> {{ goal.title }}</span>
+                <span class="goal-mini-pct">{{ goal.percentage }}%</span>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" style="width: {{ goal.percentage }}%; background: {{ goal.color }}"></div>
+            </div>
+            <div class="goal-mini-amounts">
+                <span>₹{{ "%.0f"|format(goal.saved_amount) }} saved</span>
+                <span>₹{{ "%.0f"|format(goal.target_amount) }} goal</span>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Recent Transactions -->
+<div class="card">
+    <div class="card-header">
+        <h3><i data-lucide="clock"></i> Recent Spending</h3>
+        <a href="{{ url_for('expenses') }}" class="btn btn-outline btn-sm">See All</a>
+    </div>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Title</th>
+                    <th>Category</th>
+                    <th>Payment</th>
+                    <th>Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for expense in recent_expenses %}
+                <tr>
+                    <td>{{ expense.date.strftime('%d %b %Y') }}</td>
+                    <td class="expense-title">
+                        {{ expense.title }}
+                        {% if expense.is_recurring %}<span class="recurring-badge" title="Recurring"><i
+                                data-lucide="repeat"></i></span>{% endif %}
+                    </td>
+                    <td><span class="badge badge-{{ expense.category.split(' ')[0].lower() }}">{{ expense.category
+                            }}</span></td>
+                    <td>{{ expense.payment_method }}</td>
+                    <td class="amount">₹{{ "%.2f"|format(expense.amount) }}</td>
+                </tr>
+                {% endfor %}
+                {% if not recent_expenses %}
+                <tr>
+                    <td colspan="5" class="empty-state">No expenses yet! 🌟 <a href="{{ url_for('add_expense') }}">Add
+                            your first one</a></td>
+                </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const chartTextColor = getComputedStyle(document.documentElement).getPropertyValue('--text-muted').trim() || '#94a3b8';
+    const gridColor = 'rgba(255,255,255,0.05)';
+
+    fetch('{{ url_for("dashboard_data") }}')
+        .then(r => r.json())
+        .then(data => {
+            new Chart(document.getElementById('trendChart'), {
+                type: 'line',
+                data: {
+                    labels: data.monthly.map(d => d.month),
+                    datasets: [{
+                        label: 'Expenses',
+                        data: data.monthly.map(d => d.expenses),
+                        borderColor: '#ef4444',
+                        backgroundColor: 'rgba(239,68,68,0.08)',
+                        fill: true, tension: 0.4,
+                        pointBackgroundColor: '#ef4444', pointBorderColor: '#fff', pointBorderWidth: 2, pointRadius: 5
+                    }, {
+                        label: 'Income',
+                        data: data.monthly.map(d => d.income),
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16,185,129,0.08)',
+                        fill: true, tension: 0.4,
+                        pointBackgroundColor: '#10b981', pointBorderColor: '#fff', pointBorderWidth: 2, pointRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: chartTextColor, usePointStyle: true, pointStyle: 'circle' } } },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: chartTextColor } },
+                        x: { grid: { display: false }, ticks: { color: chartTextColor } }
+                    }
+                }
+            });
+
+            const catColors = ['#8b5cf6', '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#ec4899', '#06b6d4', '#f97316', '#6366f1'];
+            new Chart(document.getElementById('categoryChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: data.categories.map(d => d.category),
+                    datasets: [{ data: data.categories.map(d => d.total), backgroundColor: catColors, borderWidth: 0, hoverOffset: 8 }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false, cutout: '65%',
+                    plugins: { legend: { position: 'bottom', labels: { color: chartTextColor, padding: 15, usePointStyle: true, pointStyle: 'circle' } } }
+                }
+            });
+        });
+    lucide.createIcons();
+</script>
+{% endblock %}

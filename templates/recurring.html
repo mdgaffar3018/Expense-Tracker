@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+{% block title %}Recurring Expenses{% endblock %}
+{% block page_title %}Recurring Expenses{% endblock %}
+
+{% block content %}
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon gradient-orange"><i data-lucide="repeat"></i></div>
+        <div class="stat-info">
+            <span class="stat-label">Est. Monthly Cost</span>
+            <span class="stat-value">₹{{ "%.2f"|format(total_monthly) }}</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon gradient-blue"><i data-lucide="hash"></i></div>
+        <div class="stat-info">
+            <span class="stat-label">Active Subscriptions</span>
+            <span class="stat-value">{{ items|selectattr('is_active')|list|length }}</span>
+        </div>
+    </div>
+</div>
+
+<!-- Add Recurring -->
+<div class="card form-card">
+    <div class="card-header">
+        <h3><i data-lucide="plus-circle"></i> New Recurring Expense</h3>
+    </div>
+    <form method="POST" action="{{ url_for('add_recurring') }}" class="expense-form">
+        <div class="form-row">
+            <div class="form-group">
+                <label for="title">Title</label>
+                <input type="text" id="title" name="title" placeholder="e.g. Netflix" required>
+            </div>
+            <div class="form-group">
+                <label for="amount">Amount (₹)</label>
+                <input type="number" id="amount" name="amount" step="0.01" min="0.01" placeholder="0.00" required>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="category">Category</label>
+                <select id="category" name="category">
+                    {% for cat in categories %}
+                    <option value="{{ cat }}">{{ cat }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="frequency">Frequency</label>
+                <select id="frequency" name="frequency">
+                    {% for f in frequencies %}
+                    <option value="{{ f }}">{{ f }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="payment_method">Payment Method</label>
+                <select id="payment_method" name="payment_method">
+                    {% for pm in payment_methods %}
+                    <option value="{{ pm }}">{{ pm }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="next_date">Next Due Date</label>
+                <input type="date" id="next_date" name="next_date">
+            </div>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary"><i data-lucide="plus"></i> Add Recurring</button>
+        </div>
+    </form>
+</div>
+
+<!-- List -->
+{% if items %}
+<div class="card">
+    <div class="card-header">
+        <h3><i data-lucide="list"></i> Active Subscriptions & Bills</h3>
+    </div>
+    <div class="recurring-list">
+        {% for item in items %}
+        <div class="recurring-item {% if not item.is_active %}paused{% endif %}">
+            <div class="recurring-info">
+                <div class="recurring-title-row">
+                    <span class="badge badge-{{ item.category.split(' ')[0].lower() }}">{{ item.category }}</span>
+                    <strong>{{ item.title }}</strong>
+                    {% if not item.is_active %}<span class="paused-badge">Paused</span>{% endif %}
+                </div>
+                <div class="recurring-meta">
+                    <span><i data-lucide="repeat"></i> {{ item.frequency }}</span>
+                    <span><i data-lucide="calendar"></i> Next: {{ item.next_date.strftime('%d %b %Y') }}</span>
+                    <span><i data-lucide="credit-card"></i> {{ item.payment_method }}</span>
+                </div>
+            </div>
+            <div class="recurring-amount">₹{{ "%.2f"|format(item.amount) }}</div>
+            <div class="recurring-actions">
+                <form method="POST" action="{{ url_for('toggle_recurring', rid=item.id) }}" class="inline-form">
+                    <button type="submit" class="btn-icon" title="{{ 'Resume' if not item.is_active else 'Pause' }}">
+                        <i data-lucide="{{ 'play' if not item.is_active else 'pause' }}"></i>
+                    </button>
+                </form>
+                <form method="POST" action="{{ url_for('delete_recurring', rid=item.id) }}" class="inline-form"
+                    onsubmit="return confirm('Delete?')">
+                    <button type="submit" class="btn-icon danger" title="Delete"><i data-lucide="trash-2"></i></button>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% else %}
+<div class="card empty-budget-card">
+    <div class="empty-state-large">
+        <i data-lucide="repeat"></i>
+        <h3>No Recurring Expenses</h3>
+        <p>Add your subscriptions and recurring bills to track them automatically!</p>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.getElementById('next_date').valueAsDate = new Date();
+</script>
+{% endblock %}

@@ -1,0 +1,124 @@
+{% extends 'base.html' %}
+{% block title %}Income{% endblock %}
+{% block page_title %}Income Tracker{% endblock %}
+
+{% block content %}
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon gradient-green"><i data-lucide="indian-rupee"></i></div>
+        <div class="stat-info">
+            <span class="stat-label">Total Income</span>
+            <span class="stat-value">₹{{ "%.2f"|format(total_income) }}</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon gradient-blue"><i data-lucide="calendar"></i></div>
+        <div class="stat-info">
+            <span class="stat-label">This Month</span>
+            <span class="stat-value">₹{{ "%.2f"|format(month_income) }}</span>
+        </div>
+    </div>
+</div>
+
+<div class="card form-card">
+    <div class="card-header">
+        <h3><i data-lucide="plus-circle"></i> Add Income</h3>
+    </div>
+    <form method="POST" action="{{ url_for('add_income') }}" class="expense-form">
+        <div class="form-row">
+            <div class="form-group">
+                <label for="title">Source</label>
+                <input type="text" id="title" name="title" placeholder="e.g. Monthly Allowance" required>
+            </div>
+            <div class="form-group">
+                <label for="amount">Amount (₹)</label>
+                <input type="number" id="amount" name="amount" step="0.01" min="0.01" placeholder="0.00" required>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="category">Category</label>
+                <select id="category" name="category">
+                    {% for cat in income_categories %}
+                    <option value="{{ cat }}">{{ cat }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="date">Date</label>
+                <input type="date" id="date" name="date">
+            </div>
+        </div>
+        <div class="form-group">
+            <label for="notes">Notes</label>
+            <textarea id="notes" name="notes" rows="2" placeholder="Optional notes..."></textarea>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary"><i data-lucide="plus"></i> Add Income</button>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3><i data-lucide="list"></i> Income History</h3>
+        <span class="badge">{{ pagination.total }} entries</span>
+    </div>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Source</th>
+                    <th>Category</th>
+                    <th>Amount</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for income in incomes %}
+                <tr>
+                    <td>{{ income.date.strftime('%d %b %Y') }}</td>
+                    <td class="expense-title">{{ income.title }}</td>
+                    <td><span class="badge badge-income">{{ income.category }}</span></td>
+                    <td class="amount text-green">+₹{{ "%.2f"|format(income.amount) }}</td>
+                    <td class="actions-cell">
+                        <a href="{{ url_for('edit_income', iid=income.id) }}" class="btn-icon" title="Edit">
+                            <i data-lucide="pencil"></i>
+                        </a>
+                        <form method="POST" action="{{ url_for('delete_income', iid=income.id) }}" class="inline-form"
+                            onsubmit="return confirm('Delete?')">
+                            <button type="submit" class="btn-icon danger" title="Delete"><i
+                                    data-lucide="trash-2"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+                {% if not incomes %}
+                <tr>
+                    <td colspan="5" class="empty-state">No income recorded yet.</td>
+                </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+    {% if pagination.pages > 1 %}
+    <div class="pagination">
+        {% if pagination.has_prev %}<a href="?page={{ pagination.prev_num }}" class="page-btn"><i
+                data-lucide="chevron-left"></i></a>{% endif %}
+        {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+        {% if p %}<a href="?page={{ p }}" class="page-btn {% if p == pagination.page %}active{% endif %}">{{ p }}</a>
+        {% else %}<span class="page-dots">...</span>{% endif %}
+        {% endfor %}
+        {% if pagination.has_next %}<a href="?page={{ pagination.next_num }}" class="page-btn"><i
+                data-lucide="chevron-right"></i></a>{% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.getElementById('date').valueAsDate = new Date();
+</script>
+{% endblock %}
